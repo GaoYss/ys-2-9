@@ -82,9 +82,29 @@ def assign_package():
         return jsonify({"error": "课时包不存在"}), 400
 
     if existing:
+        old_package = next((p for p in store.lesson_packages if p["id"] == existing["package_id"]), None)
+        old_total = old_package["total_hours"] if old_package else 0
+        old_remaining = existing["remaining_hours"]
+        new_total = package["total_hours"]
+
         existing["package_id"] = package_id
-        existing["remaining_hours"] += package["total_hours"]
-        return jsonify(existing)
+        existing["remaining_hours"] = min(old_remaining, new_total)
+
+        result = {
+            **existing,
+            "package_name": package["name"],
+            "total_hours": new_total,
+            "used_hours": _calc_used_hours(student_id),
+            "hour_change": {
+                "old_remaining": old_remaining,
+                "new_remaining": existing["remaining_hours"],
+                "old_package_total": old_total,
+                "new_package_total": new_total,
+                "diff": existing["remaining_hours"] - old_remaining,
+                "truncated": old_remaining > new_total,
+            }
+        }
+        return jsonify(result)
 
     record = {
         "id": store.next_id("student_lesson_packages"),
@@ -94,7 +114,21 @@ def assign_package():
         "purchased_at": str(date.today()),
     }
     store.student_lesson_packages.append(record)
-    return jsonify(record), 201
+    result = {
+        **record,
+        "package_name": package["name"],
+        "total_hours": package["total_hours"],
+        "used_hours": 0,
+        "hour_change": {
+            "old_remaining": 0,
+            "new_remaining": package["total_hours"],
+            "old_package_total": 0,
+            "new_package_total": package["total_hours"],
+            "diff": package["total_hours"],
+            "truncated": False,
+        }
+    }
+    return jsonify(result), 201
 
 
 @lesson_packages_bp.get("/transactions")

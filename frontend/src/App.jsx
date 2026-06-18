@@ -100,11 +100,13 @@ export default function App() {
 
   async function handleRecordAttendance(payload) {
     try {
-      await api.recordAttendance(payload);
+      const result = await api.recordAttendance(payload);
       await refreshAll();
+      return result;
     } catch (err) {
       setError("记录考勤失败：学员课时不足或服务异常");
       setTimeout(() => setError(""), 3000);
+      return null;
     }
   }
 
@@ -114,8 +116,9 @@ export default function App() {
   }
 
   async function handleAssignPackage(payload) {
-    await api.assignPackage(payload);
+    const result = await api.assignPackage(payload);
     await refreshAll();
+    return result;
   }
 
   const ActiveIcon = tabs.find((tab) => tab.id === activeTab)?.icon || Users;

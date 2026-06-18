@@ -1,4 +1,4 @@
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { SectionHeader } from "../../components/SectionHeader";
 
@@ -16,6 +16,12 @@ const statusHourHint = {
   absent: "扣课时",
 };
 
+const hourChangeStyles = {
+  deduct: { bg: "#fef3f2", border: "#fecdca", color: "#b42318", icon: TrendingDown },
+  refund: { bg: "#ecfdf3", border: "#abefc6", color: "#027a48", icon: TrendingUp },
+  none: { bg: "#f8fafc", border: "#e2e8f0", color: "#475569", icon: Minus },
+};
+
 export function AttendancePanel({
   schedule,
   classes,
@@ -27,6 +33,7 @@ export function AttendancePanel({
   const [sessionId, setSessionId] = useState(schedule[0]?.id || "");
   const [studentId, setStudentId] = useState("");
   const [status, setStatus] = useState("present");
+  const [lastResult, setLastResult] = useState(null);
 
   const selectedSession = schedule.find((item) => item.id === Number(sessionId));
   const students = useMemo(() => {
@@ -41,12 +48,51 @@ export function AttendancePanel({
   async function submit(event) {
     event.preventDefault();
     if (!sessionId || !studentId) return;
-    await onRecord({
+    const result = await onRecord({
       session_id: Number(sessionId),
       student_id: Number(studentId),
       status,
     });
+    if (result) {
+      setLastResult(result);
+      setTimeout(() => setLastResult(null), 5000);
+    }
     setStudentId("");
+  }
+
+  function renderHourChange() {
+    if (!lastResult?.hour_change) return null;
+    const hc = lastResult.hour_change;
+    const sc = lastResult.status_change;
+    const style = hourChangeStyles[hc.change_type] || hourChangeStyles.none;
+    const Icon = style.icon;
+
+    return (
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          padding: "10px 14px",
+          background: style.bg,
+          border: `1px solid ${style.border}`,
+          borderRadius: "8px",
+          minWidth: "220px",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 6, color: style.color, fontWeight: "700", fontSize: "13px" }}>
+          <Icon size={14} />
+          {sc ? `${sc.old_label} → ${sc.new_label}` : "操作结果"}
+        </div>
+        <div style={{ fontSize: "12px", color: style.color, marginTop: 4 }}>
+          {hc.message}
+          {hc.change_type !== "none" && hc.old_remaining !== undefined && (
+            <span style={{ marginLeft: 6, opacity: 0.85 }}>
+              （{hc.old_remaining}h → {hc.new_remaining}h）
+            </span>
+          )}
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -93,6 +139,7 @@ export function AttendancePanel({
             </span>
           </div>
         )}
+        {renderHourChange()}
         <button className="primary-action" type="submit">
           <CheckCircle2 size={18} />
           保存考勤

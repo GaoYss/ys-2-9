@@ -19,6 +19,7 @@ export function LessonPackagePanel({
 }) {
   const [packageForm, setPackageForm] = useState({ name: "", total_hours: 40, price: 4000 });
   const [assignForm, setAssignForm] = useState({ student_id: "", package_id: "" });
+  const [lastAssignResult, setLastAssignResult] = useState(null);
 
   const totalSoldHours = studentPackages.reduce((sum, item) => sum + item.total_hours, 0);
   const totalUsedHours = studentPackages.reduce((sum, item) => sum + item.used_hours, 0);
@@ -47,10 +48,14 @@ export function LessonPackagePanel({
   async function submitAssign(event) {
     event.preventDefault();
     if (!assignForm.student_id || !assignForm.package_id) return;
-    await onAssignPackage({
+    const result = await onAssignPackage({
       student_id: Number(assignForm.student_id),
       package_id: Number(assignForm.package_id),
     });
+    if (result) {
+      setLastAssignResult(result);
+      setTimeout(() => setLastAssignResult(null), 6000);
+    }
     setAssignForm({ student_id: "", package_id: "" });
   }
 
@@ -145,6 +150,28 @@ export function LessonPackagePanel({
             <PackagePlus size={18} />
             分配课时包
           </button>
+          {lastAssignResult?.hour_change && (
+            <div
+              style={{
+                marginTop: 12,
+                padding: "10px 14px",
+                background: lastAssignResult.hour_change.truncated ? "#fef3f2" : "#ecfdf3",
+                border: `1px solid ${lastAssignResult.hour_change.truncated ? "#fecdca" : "#abefc6"}`,
+                borderRadius: "8px",
+                color: lastAssignResult.hour_change.truncated ? "#b42318" : "#027a48",
+                fontSize: "13px",
+              }}
+            >
+              <div style={{ fontWeight: "700", marginBottom: 4 }}>
+                {lastAssignResult.hour_change.truncated ? "⚠️ 课时已被截断" : "✅ 分配成功"}
+              </div>
+              <div style={{ fontSize: "12px", opacity: 0.9 }}>
+                {lastAssignResult.hour_change.truncated
+                  ? `旧包剩余 ${lastAssignResult.hour_change.old_remaining}h 超过新包总量 ${lastAssignResult.hour_change.new_package_total}h，已自动调整为 ${lastAssignResult.hour_change.new_remaining}h`
+                  : `课时变更：${lastAssignResult.hour_change.old_remaining || 0}h → ${lastAssignResult.hour_change.new_remaining}h（新包总量 ${lastAssignResult.hour_change.new_package_total}h）`}
+              </div>
+            </div>
+          )}
         </form>
       </div>
 
