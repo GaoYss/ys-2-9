@@ -26,16 +26,29 @@ def create_package():
     return jsonify(package), 201
 
 
+def _calc_used_hours(student_id):
+    used = 0
+    for t in store.hour_transactions:
+        if t["student_id"] == student_id:
+            if t["type"] == "deduct":
+                used += t["hours"]
+            elif t["type"] == "refund":
+                used -= t["hours"]
+    return max(0, used)
+
+
 @lesson_packages_bp.get("/students")
 def list_student_packages():
     result = []
     for item in store.student_lesson_packages:
         package = next((p for p in store.lesson_packages if p["id"] == item["package_id"]), None)
+        used_hours = _calc_used_hours(item["student_id"])
+        total_hours = package["total_hours"] if package else 0
         result.append({
             **item,
             "package_name": package["name"] if package else "未知",
-            "total_hours": package["total_hours"] if package else 0,
-            "used_hours": (package["total_hours"] if package else 0) - item["remaining_hours"],
+            "total_hours": total_hours,
+            "used_hours": used_hours,
         })
     return jsonify(result)
 
@@ -46,11 +59,13 @@ def get_student_package(student_id):
     if not item:
         return jsonify({"error": "未找到该学员的课时包"}), 404
     package = next((p for p in store.lesson_packages if p["id"] == item["package_id"]), None)
+    used_hours = _calc_used_hours(student_id)
+    total_hours = package["total_hours"] if package else 0
     result = {
         **item,
         "package_name": package["name"] if package else "未知",
-        "total_hours": package["total_hours"] if package else 0,
-        "used_hours": (package["total_hours"] if package else 0) - item["remaining_hours"],
+        "total_hours": total_hours,
+        "used_hours": used_hours,
     }
     return jsonify(result)
 

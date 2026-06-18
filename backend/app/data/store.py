@@ -63,13 +63,14 @@ class TrainingStore:
         self.student_lesson_packages = [
             {"id": 1, "student_id": 1, "package_id": 1, "remaining_hours": 38, "purchased_at": "2026-06-01"},
             {"id": 2, "student_id": 2, "package_id": 2, "remaining_hours": 78, "purchased_at": "2026-06-05"},
-            {"id": 3, "student_id": 3, "package_id": 1, "remaining_hours": 40, "purchased_at": "2026-06-10"},
+            {"id": 3, "student_id": 3, "package_id": 1, "remaining_hours": 38, "purchased_at": "2026-06-10"},
             {"id": 4, "student_id": 4, "package_id": 3, "remaining_hours": 120, "purchased_at": "2026-06-12"},
             {"id": 5, "student_id": 5, "package_id": 1, "remaining_hours": 40, "purchased_at": "2026-06-15"},
         ]
         self.hour_transactions = [
             {"id": 1, "student_id": 1, "session_id": 1, "hours": 2, "type": "deduct", "reason": "出勤扣减", "created_at": "2026-06-18 10:00:00"},
             {"id": 2, "student_id": 2, "session_id": 1, "hours": 2, "type": "deduct", "reason": "迟到扣减", "created_at": "2026-06-18 10:05:00"},
+            {"id": 3, "student_id": 3, "session_id": 1, "hours": 2, "type": "deduct", "reason": "缺勤扣减", "created_at": "2026-06-18 10:10:00"},
         ]
 
     def next_id(self, collection):
@@ -109,12 +110,18 @@ class TrainingStore:
         package = self.get_student_package(student_id)
         if not package:
             return None
-        package["remaining_hours"] += hours
+        package_def = next((p for p in self.lesson_packages if p["id"] == package["package_id"]), None)
+        total_hours = package_def["total_hours"] if package_def else 0
+        max_refundable = total_hours - package["remaining_hours"]
+        if max_refundable <= 0:
+            return None
+        actual_refund = min(hours, max_refundable)
+        package["remaining_hours"] += actual_refund
         transaction = {
             "id": self.next_id("hour_transactions"),
             "student_id": student_id,
             "session_id": session_id,
-            "hours": hours,
+            "hours": actual_refund,
             "type": "refund",
             "reason": reason,
             "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),

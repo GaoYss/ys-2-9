@@ -4,8 +4,8 @@ from app.services.scheduler import enrich_session
 
 ATTENDANCE_WEIGHT = {
     "present": 1,
-    "late": 0.8,
-    "leave": 0.5,
+    "late": 1,
+    "leave": 0,
     "absent": 0,
 }
 

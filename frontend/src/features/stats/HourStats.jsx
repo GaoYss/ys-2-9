@@ -12,7 +12,7 @@ export function HourStats({ stats }) {
     <section className="module">
       <div className="metrics-grid">
         <StatCard label="已排课时" value={totalPlanned} helper="按课程时长汇总" />
-        <StatCard label="有效出勤课时" value={totalAttended} helper="迟到与请假折算" />
+        <StatCard label="有效出勤课时" value={totalAttended} helper="出勤与迟到全额计入，请假缺勤不计入" />
         <StatCard label="平均出勤率" value={`${avgRate}%`} helper="按班级平均" />
       </div>
 
