@@ -9,7 +9,21 @@ const statusLabels = {
   absent: "缺勤",
 };
 
-export function AttendancePanel({ schedule, classes, attendance, studentMap, onRecord }) {
+const statusHourHint = {
+  present: "扣课时",
+  late: "扣课时",
+  leave: "不扣课时",
+  absent: "扣课时",
+};
+
+export function AttendancePanel({
+  schedule,
+  classes,
+  attendance,
+  studentMap,
+  studentPackageMap,
+  onRecord,
+}) {
   const [sessionId, setSessionId] = useState(schedule[0]?.id || "");
   const [studentId, setStudentId] = useState("");
   const [status, setStatus] = useState("present");
@@ -21,6 +35,8 @@ export function AttendancePanel({ schedule, classes, attendance, studentMap, onR
       classes.find((item) => item.id === selectedSession.class_id)?.students || []
     );
   }, [classes, selectedSession]);
+
+  const selectedStudentPackage = studentPackageMap.get(Number(studentId));
 
   async function submit(event) {
     event.preventDefault();
@@ -50,11 +66,14 @@ export function AttendancePanel({ schedule, classes, attendance, studentMap, onR
           学员
           <select value={studentId} onChange={(event) => setStudentId(event.target.value)}>
             <option value="">选择学员</option>
-            {students.map((student) => (
-              <option key={student.id} value={student.id}>
-                {student.name}
-              </option>
-            ))}
+            {students.map((student) => {
+              const pkg = studentPackageMap.get(student.id);
+              return (
+                <option key={student.id} value={student.id}>
+                  {student.name}（剩余 {pkg?.remaining_hours ?? "未购买"} 课时）
+                </option>
+              );
+            })}
           </select>
         </label>
         <label>
@@ -62,11 +81,18 @@ export function AttendancePanel({ schedule, classes, attendance, studentMap, onR
           <select value={status} onChange={(event) => setStatus(event.target.value)}>
             {Object.entries(statusLabels).map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                {label}（{statusHourHint[value]}）
               </option>
             ))}
           </select>
         </label>
+        {selectedStudentPackage && (
+          <div style={{ display: "flex", alignItems: "center", padding: "8px 12px", background: "#f0fdfa", borderRadius: "8px", border: "1px solid #99f6e4" }}>
+            <span style={{ fontSize: "12px", color: "#0f766e", fontWeight: "700" }}>
+              当前剩余：{selectedStudentPackage.remaining_hours} 课时
+            </span>
+          </div>
+        )}
         <button className="primary-action" type="submit">
           <CheckCircle2 size={18} />
           保存考勤
@@ -83,12 +109,14 @@ export function AttendancePanel({ schedule, classes, attendance, studentMap, onR
                 <th>学员</th>
                 <th>班级</th>
                 <th>状态</th>
+                <th>剩余课时</th>
               </tr>
             </thead>
             <tbody>
               {attendance.map((record) => {
                 const session = schedule.find((item) => item.id === record.session_id);
                 const student = studentMap.get(record.student_id);
+                const pkg = studentPackageMap.get(record.student_id);
                 return (
                   <tr key={record.id}>
                     <td>{session?.course_title || "未知课程"}</td>
@@ -98,6 +126,15 @@ export function AttendancePanel({ schedule, classes, attendance, studentMap, onR
                       <span className={`status-pill ${record.status}`}>
                         {statusLabels[record.status] || record.status}
                       </span>
+                    </td>
+                    <td>
+                      {pkg ? (
+                        <strong style={{ color: pkg.remaining_hours <= 0 ? "#b42318" : "#0f766e" }}>
+                          {pkg.remaining_hours} h
+                        </strong>
+                      ) : (
+                        <span style={{ color: "#69777c" }}>未购买</span>
+                      )}
                     </td>
                   </tr>
                 );

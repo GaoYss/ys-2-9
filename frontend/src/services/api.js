@@ -36,4 +36,12 @@ export const api = {
   recordAttendance: (payload) =>
     request("/attendance", { method: "POST", body: JSON.stringify(payload) }),
   getHourStats: () => request("/stats/hours"),
+  getLessonPackages: () => request("/lesson-packages"),
+  createLessonPackage: (payload) =>
+    request("/lesson-packages", { method: "POST", body: JSON.stringify(payload) }),
+  getStudentPackages: () => request("/lesson-packages/students"),
+  getStudentPackage: (studentId) => request(`/lesson-packages/students/${studentId}`),
+  assignPackage: (payload) =>
+    request("/lesson-packages/students", { method: "POST", body: JSON.stringify(payload) }),
+  getHourTransactions: () => request("/lesson-packages/transactions"),
 };

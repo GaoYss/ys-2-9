@@ -11,12 +11,17 @@ const initialClass = {
   capacity: 24,
 };
 
-export function ClassManager({ classes, onCreateClass, onAddStudent }) {
+export function ClassManager({ classes, lessonPackages, studentPackages, onCreateClass, onAddStudent }) {
   const [classForm, setClassForm] = useState(initialClass);
-  const [studentForm, setStudentForm] = useState({ classId: "", name: "", phone: "" });
+  const [studentForm, setStudentForm] = useState({ classId: "", name: "", phone: "", packageId: "" });
 
   const totalStudents = classes.reduce((sum, item) => sum + item.students.length, 0);
   const totalCapacity = classes.reduce((sum, item) => sum + item.capacity, 0);
+
+  function getStudentRemainingHours(studentId) {
+    const pkg = studentPackages.find((p) => p.student_id === studentId);
+    return pkg ? pkg.remaining_hours : null;
+  }
 
   async function submitClass(event) {
     event.preventDefault();
@@ -27,11 +32,15 @@ export function ClassManager({ classes, onCreateClass, onAddStudent }) {
   async function submitStudent(event) {
     event.preventDefault();
     if (!studentForm.classId) return;
-    await onAddStudent(studentForm.classId, {
+    const payload = {
       name: studentForm.name,
       phone: studentForm.phone,
-    });
-    setStudentForm({ classId: "", name: "", phone: "" });
+    };
+    if (studentForm.packageId) {
+      payload.package_id = Number(studentForm.packageId);
+    }
+    await onAddStudent(studentForm.classId, payload);
+    setStudentForm({ classId: "", name: "", phone: "", packageId: "" });
   }
 
   return (
@@ -131,6 +140,20 @@ export function ClassManager({ classes, onCreateClass, onAddStudent }) {
                 onChange={(event) => setStudentForm({ ...studentForm, phone: event.target.value })}
               />
             </label>
+            <label>
+              课时包（可选）
+              <select
+                value={studentForm.packageId}
+                onChange={(event) => setStudentForm({ ...studentForm, packageId: event.target.value })}
+              >
+                <option value="">暂不分配</option>
+                {lessonPackages.map((pkg) => (
+                  <option key={pkg.id} value={pkg.id}>
+                    {pkg.name}（{pkg.total_hours}课时 - ¥{pkg.price}）
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
           <button className="primary-action" type="submit">
             <UserPlus size={18} />
@@ -158,7 +181,12 @@ export function ClassManager({ classes, onCreateClass, onAddStudent }) {
                 <tr key={item.id}>
                   <td>
                     <strong>{item.name}</strong>
-                    <small>{item.students.map((student) => student.name).join("、")}</small>
+                    <small>
+                      {item.students.map((student) => {
+                        const remaining = getStudentRemainingHours(student.id);
+                        return `${student.name}${remaining !== null ? `(${remaining}h)` : ""}`;
+                      }).join("、")}
+                    </small>
                   </td>
                   <td>{item.level}</td>
                   <td>{item.teacher}</td>

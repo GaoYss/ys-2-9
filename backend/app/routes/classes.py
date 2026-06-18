@@ -1,3 +1,5 @@
+from datetime import date
+
 from flask import Blueprint, jsonify, request
 
 from app.data.store import store
@@ -50,4 +52,21 @@ def add_student(class_id):
         "phone": payload.get("phone", ""),
     }
     training_class["students"].append(student)
+
+    package_id = payload.get("package_id")
+    if package_id:
+        package = next((p for p in store.lesson_packages if p["id"] == int(package_id)), None)
+        if package:
+            existing = store.get_student_package(student["id"])
+            if existing:
+                existing["remaining_hours"] += package["total_hours"]
+            else:
+                store.student_lesson_packages.append({
+                    "id": store.next_id("student_lesson_packages"),
+                    "student_id": student["id"],
+                    "package_id": int(package_id),
+                    "remaining_hours": package["total_hours"],
+                    "purchased_at": str(date.today()),
+                })
+
     return jsonify(student), 201

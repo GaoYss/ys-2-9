@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ClipboardCheck, GraduationCap, Users } from "lucide-react";
+import { CalendarDays, ClipboardCheck, GraduationCap, Users, BookOpen } from "lucide-react";
 import { api } from "./services/api";
 import { ClassManager } from "./features/classes/ClassManager";
 import { ScheduleBoard } from "./features/schedule/ScheduleBoard";
 import { AttendancePanel } from "./features/attendance/AttendancePanel";
 import { HourStats } from "./features/stats/HourStats";
+import { LessonPackagePanel } from "./features/lesson_packages/LessonPackagePanel";
 
 const tabs = [
   { id: "classes", label: "班级管理", icon: Users },
   { id: "schedule", label: "课程表", icon: CalendarDays },
   { id: "attendance", label: "学员考勤", icon: ClipboardCheck },
+  { id: "lesson_packages", label: "课时包", icon: BookOpen },
   { id: "stats", label: "课时统计", icon: GraduationCap },
 ];
 
@@ -20,6 +22,9 @@ export default function App() {
   const [schedule, setSchedule] = useState([]);
   const [attendance, setAttendance] = useState([]);
   const [stats, setStats] = useState([]);
+  const [lessonPackages, setLessonPackages] = useState([]);
+  const [studentPackages, setStudentPackages] = useState([]);
+  const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -33,21 +38,43 @@ export default function App() {
     return map;
   }, [classes]);
 
+  const studentPackageMap = useMemo(() => {
+    const map = new Map();
+    studentPackages.forEach((item) => {
+      map.set(item.student_id, item);
+    });
+    return map;
+  }, [studentPackages]);
+
   async function refreshAll() {
     setError("");
-    const [classData, courseData, scheduleData, attendanceData, statsData] =
-      await Promise.all([
-        api.getClasses(),
-        api.getCourses(),
-        api.getSchedule(),
-        api.getAttendance(),
-        api.getHourStats(),
-      ]);
+    const [
+      classData,
+      courseData,
+      scheduleData,
+      attendanceData,
+      statsData,
+      packageData,
+      studentPackageData,
+      transactionData,
+    ] = await Promise.all([
+      api.getClasses(),
+      api.getCourses(),
+      api.getSchedule(),
+      api.getAttendance(),
+      api.getHourStats(),
+      api.getLessonPackages(),
+      api.getStudentPackages(),
+      api.getHourTransactions(),
+    ]);
     setClasses(classData);
     setCourses(courseData);
     setSchedule(scheduleData);
     setAttendance(attendanceData);
     setStats(statsData);
+    setLessonPackages(packageData);
+    setStudentPackages(studentPackageData);
+    setTransactions(transactionData);
   }
 
   useEffect(() => {
@@ -72,7 +99,22 @@ export default function App() {
   }
 
   async function handleRecordAttendance(payload) {
-    await api.recordAttendance(payload);
+    try {
+      await api.recordAttendance(payload);
+      await refreshAll();
+    } catch (err) {
+      setError("记录考勤失败：学员课时不足或服务异常");
+      setTimeout(() => setError(""), 3000);
+    }
+  }
+
+  async function handleCreatePackage(payload) {
+    await api.createLessonPackage(payload);
+    await refreshAll();
+  }
+
+  async function handleAssignPackage(payload) {
+    await api.assignPackage(payload);
     await refreshAll();
   }
 
@@ -128,6 +170,8 @@ export default function App() {
             {activeTab === "classes" && (
               <ClassManager
                 classes={classes}
+                lessonPackages={lessonPackages}
+                studentPackages={studentPackages}
                 onCreateClass={handleCreateClass}
                 onAddStudent={handleAddStudent}
               />
@@ -146,7 +190,19 @@ export default function App() {
                 classes={classes}
                 attendance={attendance}
                 studentMap={studentMap}
+                studentPackageMap={studentPackageMap}
                 onRecord={handleRecordAttendance}
+              />
+            )}
+            {activeTab === "lesson_packages" && (
+              <LessonPackagePanel
+                lessonPackages={lessonPackages}
+                studentPackages={studentPackages}
+                transactions={transactions}
+                classes={classes}
+                studentMap={studentMap}
+                onCreatePackage={handleCreatePackage}
+                onAssignPackage={handleAssignPackage}
               />
             )}
             {activeTab === "stats" && <HourStats stats={stats} />}

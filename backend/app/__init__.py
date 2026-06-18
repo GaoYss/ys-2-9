@@ -5,6 +5,7 @@ from .routes.attendance import attendance_bp
 from .routes.classes import classes_bp
 from .routes.courses import courses_bp
 from .routes.health import health_bp
+from .routes.lesson_packages import lesson_packages_bp
 from .routes.schedule import schedule_bp
 from .routes.stats import stats_bp
 
@@ -19,5 +20,6 @@ def create_app():
     app.register_blueprint(schedule_bp, url_prefix="/api/schedule")
     app.register_blueprint(attendance_bp, url_prefix="/api/attendance")
     app.register_blueprint(stats_bp, url_prefix="/api/stats")
+    app.register_blueprint(lesson_packages_bp, url_prefix="/api/lesson-packages")
 
     return app
